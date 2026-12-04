@@ -2,6 +2,7 @@ const express = require('express');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const { pool } = require('../../db');
+const config = require('../../config/config');
 const validators = require('../../middleware/validators');
 const { AppError } = require('../../utils/errorHandler');
 const verificationService = require('../../services/verificationService');
@@ -9,6 +10,11 @@ const { sendVerificationEmail } = require('../../utils/emailService');
 const auth = require('../../middleware/auth');
 const passwordValidation = require('../../middleware/passwordValidation');
 const deviceAuth = require('../../middleware/deviceAuth');
+const rateLimiter = require('../../middleware/rateLimiter');
+const passwordSecurityService = require('../../services/passwordSecurityService');
+
+// Cost factor 10, matching passwords created at registration. Not a credential.
+const DUMMY_PASSWORD_HASH = '$2b$10$Ndd/vPMBWa08pfHZRQ/c7.sm3WBKSIViq/U2L8BBsBx1N3rEZUNeW';
 
 const router = express.Router();
 
@@ -48,6 +54,7 @@ const router = express.Router();
  *         description: Server error
  */
 router.post('/register',
+  rateLimiter.auth,
   passwordValidation.validateStrength,
   passwordValidation.requireConfirmation,
   validators.registerValidation,
@@ -80,7 +87,7 @@ router.post('/register',
 
       const token = jwt.sign(
         { id: result.rows[0].id, username },
-        process.env.JWT_SECRET,
+        config.jwtSecret,
         { expiresIn: '24h' }
       );
 
@@ -128,6 +135,7 @@ router.post('/register',
  *         description: Server error
  */
 router.post('/login',
+  rateLimiter.auth,
   passwordValidation.checkLockout,
   validators.loginValidation,
   validators.validate,
@@ -141,6 +149,7 @@ router.post('/login',
       );
 
       if (result.rows.length === 0) {
+        await bcrypt.compare(password, DUMMY_PASSWORD_HASH);
         throw new AppError('Invalid credentials', 401);
       }
 
@@ -148,12 +157,15 @@ router.post('/login',
       const validPassword = await bcrypt.compare(password, user.password_hash);
       
       if (!validPassword) {
+        await passwordSecurityService.handleFailedPasswordAttempt(user.id);
         throw new AppError('Invalid credentials', 401);
       }
 
+      await passwordSecurityService.resetFailedAttempts(user.id);
+
       const token = jwt.sign(
         { id: user.id, username: user.username },
-        process.env.JWT_SECRET,
+        config.jwtSecret,
         { expiresIn: '24h' }
       );
 
@@ -194,9 +206,12 @@ router.post('/login',
  *       400:
  *         description: Invalid or expired token
  */
-router.post('/verify-email', async (req, res, next) => {
+router.post('/verify-email', rateLimiter.auth, async (req, res, next) => {
   try {
     const { token } = req.body;
+    if (typeof token !== 'string' || token.length < 20 || token.length > 512) {
+      throw new AppError('Invalid or expired verification token', 400);
+    }
     await verificationService.verifyEmail(token);
     res.json({ message: 'Email verified successfully' });
   } catch (error) {

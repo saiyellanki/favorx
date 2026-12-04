@@ -1,3 +1,4 @@
+const { pool } = require('../db');
 const passwordSecurityService = require('../services/passwordSecurityService');
 const { AppError } = require('../utils/errorHandler');
 const security = require('../utils/security');

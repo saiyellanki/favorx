@@ -20,7 +20,10 @@ module.exports = {
 
   // CORS configuration
   cors: {
-    allowedOrigins: process.env.ALLOWED_ORIGINS?.split(',') || ['*'],
+    allowedOrigins: (process.env.ALLOWED_ORIGINS || '')
+      .split(',')
+      .map((origin) => origin.trim())
+      .filter((origin) => origin && origin !== '*'),
     allowedMethods: ['GET', 'POST', 'PUT', 'DELETE'],
     allowedHeaders: ['Content-Type', 'Authorization'],
     exposedHeaders: ['X-RateLimit-Reset'],

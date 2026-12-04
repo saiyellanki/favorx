@@ -1,7 +1,5 @@
 const { rateLimiterService, RATE_LIMIT_TYPES } = require('../services/rateLimiterService');
-const { redisService } = require('../services/redisService');
-const { config } = require('../config');
-const { AppError } = require('../utils/appError');
+const config = require('../config/config');
 
 const rateLimiter = {
   // General API rate limit
@@ -12,19 +10,22 @@ const rateLimiter = {
       return req.user ? `${req.ip}-${req.user.id}` : req.ip;
     },
     skip: (req) => {
-      return config.trustedIps.includes(req.ip);
+      if (req.path === '/health') {
+        return true;
+      }
+      return Array.isArray(config.trustedIps) && config.trustedIps.includes(req.ip);
     }
   }),
 
   // Authentication rate limit (sliding window)
   auth: rateLimiterService.createSlidingWindowLimiter(RATE_LIMIT_TYPES.AUTH, {
     windowMs: 60 * 60 * 1000, // 1 hour
-    max: 3, // Reduce max attempts
-    keyGenerator: (req) => `${RATE_LIMIT_TYPES.AUTH}:${req.ip}:${req.body.email}`,
-    handler: async (req, res, next) => {
-      const retryAfter = await redisService.incrRetryDelay(req.ip);
-      res.set('Retry-After', retryAfter);
-      next(new AppError('Too many login attempts', 429));
+    max: 3,
+    keyGenerator: (req) => {
+      const email = typeof req.body?.email === 'string'
+        ? req.body.email.toLowerCase().slice(0, 254)
+        : '';
+      return `${RATE_LIMIT_TYPES.AUTH}:${req.ip}:${email}`;
     }
   }),
 
@@ -81,6 +82,12 @@ const rateLimiter = {
   imageUpload: rateLimiterService.createRateLimiter(RATE_LIMIT_TYPES.UPLOAD, {
     windowMs: 60 * 60 * 1000, // 1 hour
     max: 5 // 5 uploads per hour
+  }),
+
+  // Identity verification requests
+  verificationCreate: rateLimiterService.createRateLimiter(RATE_LIMIT_TYPES.VERIFICATION, {
+    windowMs: 60 * 60 * 1000,
+    max: 5
   })
 };
 

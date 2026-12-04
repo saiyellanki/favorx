@@ -57,18 +57,20 @@ Building FavorX app with core features:
 [X] Add logging system
 [X] Security audit
 
-## Current Build Focus: Build 5 - Safety & Polish
-[X] Add safety features
-[X] Implement reporting system
-[X] Add input sanitization
-[X] Create rate limiting
-[X] Add logging system
-[X] Security audit
+## Current Build Focus: Secret cleanup and dependency hardening
+[X] Inventory committed secrets, gitignore gaps, and hardcoded credentials
+[X] Untrack env file, add .env.example placeholders, add .gitignore
+[X] Test-admin password comes from TEST_ADMIN_PASSWORD or the script exits
+[X] Server refuses missing or default JWT and refresh secrets
+[X] Update dependencies, commit lockfile, npm audit reports 0 vulnerabilities
+[X] Add SECURITY.md and Dependabot config
+[X] Fix obvious auth, CORS, rate-limit, and SQL sort issues
+[X] Open one PR and list exposed secret names without values
 
 ## Next Steps:
-1. Final testing and documentation
-2. Deploy to production
-3. Monitor and maintain
+1. Land the security PR (do not merge, do not rewrite history)
+2. Rotate every exposed secret; values remain in git history
+3. Final testing and documentation
 
 ## Tech Stack Selection
 - Frontend: React Native (for cross-platform mobile)
@@ -106,4 +108,7 @@ Building FavorX app with core features:
 - Implement structured logging with proper log levels
 - Set secure HTTP headers
 - Use proper CORS configuration
-- Implement security best practices 
+- Implement security best practices
+- Do not commit env files or secret values. Track only placeholder examples, and ignore `.env` and `localserver.env`
+- Never print secret values in commits, pull requests, logs, or reports. Name the variables that must be rotated
+- Refuse to start the API when JWT or refresh secrets are missing, short, placeholders, or identical 
