@@ -56,9 +56,10 @@ const deviceAuth = {
   /**
    * Require trusted device
    */
-  requireTrustedDevice: async (req, res, next) => {
+  requireTrustedDevice: (req, res, next) => {
     if (!req.device?.is_trusted) {
-      throw new AppError('Trusted device required for this action', 403);
+      next(new AppError('Trusted device required for this action', 403));
+      return;
     }
     next();
   }

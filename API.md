@@ -564,29 +564,4 @@ npm test -- src/tests/integration/auth.test.js
 
 ### Environment Variables
 
-Required environment variables:
-
-```bash
-# Server
-PORT=3000
-NODE_ENV=development
-
-# Database
-DB_HOST=localhost
-DB_PORT=5432
-DB_NAME=favorx
-DB_USER=postgres
-DB_PASSWORD=password
-
-# JWT
-JWT_SECRET=your-secret-key
-
-# Redis
-REDIS_URL=redis://localhost:6379
-
-# AWS (for file uploads)
-AWS_ACCESS_KEY_ID=your-access-key
-AWS_SECRET_ACCESS_KEY=your-secret-key
-AWS_REGION=us-east-1
-AWS_S3_BUCKET=your-bucket-name
-``` 
+Copy `.env.example` to `.env` and replace every placeholder. Do not commit `.env`. The server exits on startup when `JWT_SECRET` or `REFRESH_TOKEN_SECRET` is missing, shorter than 32 characters, a placeholder, or identical to the other secret. `src/tools/createTestUser.js` reads `TEST_ADMIN_PASSWORD` and exits if it is unset. 

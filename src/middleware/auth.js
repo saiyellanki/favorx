@@ -1,6 +1,6 @@
 const jwt = require('jsonwebtoken');
 const config = require('../config/config');
-const { AppError } = require('../utils/appError');
+const { AppError } = require('../utils/errorHandler');
 
 const auth = {
   // Verify JWT token

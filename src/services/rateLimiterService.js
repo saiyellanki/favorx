@@ -11,7 +11,8 @@ const RATE_LIMIT_TYPES = {
   REVIEW: 'review',
   REPORT: 'report',
   UPLOAD: 'upload',
-  SEARCH: 'search'
+  SEARCH: 'search',
+  VERIFICATION: 'verification'
 };
 
 const rateLimiterService = {
@@ -41,9 +42,14 @@ const rateLimiterService = {
   /**
    * Create rate limit middleware
    */
-  createRateLimiter(type, { windowMs, max, keyGenerator }) {
+  createRateLimiter(type, { windowMs, max, keyGenerator, skip }) {
     return async (req, res, next) => {
       try {
+        if (typeof skip === 'function' && skip(req)) {
+          next();
+          return;
+        }
+
         const key = keyGenerator 
           ? keyGenerator(req) 
           : `${type}:${req.ip}`;
@@ -113,7 +119,7 @@ const rateLimiterService = {
   /**
    * Create token bucket rate limiter
    */
-  async createTokenBucketLimiter(type, { capacity, refillRate, keyGenerator }) {
+  createTokenBucketLimiter(type, { capacity, refillRate, keyGenerator }) {
     return async (req, res, next) => {
       try {
         const now = Date.now();

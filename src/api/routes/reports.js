@@ -1,4 +1,5 @@
 const express = require('express');
+const { pool } = require('../../db');
 const auth = require('../../middleware/auth');
 const { requireModerator } = require('../../middleware/moderator');
 const validators = require('../../middleware/validators');
@@ -11,6 +12,9 @@ const {
 } = require('../../services/reportingService');
 
 const router = express.Router();
+
+const REPORT_STATUSES = new Set(['pending', 'resolved', 'rejected']);
+const REPORT_SORT_COLUMNS = new Set(['created_at', 'status', 'type', 'reason', 'resolved_at']);
 
 /**
  * @swagger
@@ -105,7 +109,12 @@ router.get('/',
         order = 'desc'
       } = req.query;
 
-      const offset = (page - 1) * limit;
+      const pageNum = Math.max(1, parseInt(page, 10) || 1);
+      const limitNum = Math.min(100, Math.max(1, parseInt(limit, 10) || 10));
+      const offset = (pageNum - 1) * limitNum;
+      const statusFilter = REPORT_STATUSES.has(String(status)) ? String(status) : 'pending';
+      const sortColumn = REPORT_SORT_COLUMNS.has(String(sort)) ? String(sort) : 'created_at';
+      const sortOrder = String(order).toLowerCase() === 'asc' ? 'ASC' : 'DESC';
 
       let query = `
         SELECT r.*, 
@@ -116,32 +125,32 @@ router.get('/',
         JOIN users reported ON reported.id = r.reported_id
         WHERE r.status = $1
       `;
-      const params = [status];
+      const params = [statusFilter];
 
       if (type) {
         query += ` AND r.type = $${params.length + 1}`;
         params.push(type);
       }
 
-      query += ` ORDER BY r.${sort} ${order}`;
+      query += ` ORDER BY r.${sortColumn} ${sortOrder}`;
       query += ` LIMIT $${params.length + 1} OFFSET $${params.length + 2}`;
-      params.push(limit, offset);
+      params.push(limitNum, offset);
 
       const [reportsResult, countResult] = await Promise.all([
         pool.query(query, params),
         pool.query(
           'SELECT COUNT(*) FROM reports WHERE status = $1',
-          [status]
+          [statusFilter]
         )
       ]);
 
       res.json({
         reports: reportsResult.rows,
         pagination: {
-          page: parseInt(page),
-          limit: parseInt(limit),
+          page: pageNum,
+          limit: limitNum,
           totalItems: parseInt(countResult.rows[0].count),
-          totalPages: Math.ceil(countResult.rows[0].count / limit)
+          totalPages: Math.ceil(countResult.rows[0].count / limitNum)
         }
       });
     } catch (error) {

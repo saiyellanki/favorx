@@ -1,5 +1,6 @@
 const bcrypt = require('bcrypt');
 const crypto = require('crypto');
+const { pool } = require('../db');
 const { AppError } = require('../utils/errorHandler');
 const securityAuditService = require('./securityAuditService');
 const redisService = require('./redisService');

@@ -1,6 +1,7 @@
 const { body, query, param, validationResult } = require('express-validator');
 const sanitizer = require('../utils/sanitizer');
 const { isDisposableEmail } = require('../utils/emailUtils');
+const { REPORT_TYPES, REPORT_REASONS, MODERATION_ACTIONS } = require('../services/reportingService');
 
 const validators = {
   // Validation rules for user registration

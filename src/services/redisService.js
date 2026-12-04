@@ -1,6 +1,6 @@
 const Redis = require('redis');
 const config = require('../config/config');
-const geohash = require('geohash');
+const geohash = require('ngeohash');
 
 const client = Redis.createClient({
   url: config.redis.url
@@ -46,5 +46,7 @@ const redisService = {
     });
   }
 };
+
+redisService.client = client;
 
 module.exports = redisService; 

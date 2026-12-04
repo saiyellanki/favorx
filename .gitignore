@@ -1,0 +1,30 @@
+# Dependencies
+node_modules/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+localserver.env
+*.pem
+*.key
+
+# Logs and runtime
+logs/
+*.log
+npm-debug.log*
+
+# Tests and coverage
+coverage/
+
+# OS and editors
+.DS_Store
+.idea/
+.vscode/
+
+# Build output
+dist/
+build/
+
+# Netlify local state
+.netlify/

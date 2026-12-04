@@ -1,9 +1,22 @@
 require('dotenv').config();
 
+function parseCsv(value) {
+  if (!value || typeof value !== 'string') {
+    return [];
+  }
+  return value
+    .split(',')
+    .map((item) => item.trim())
+    .filter((item) => item && item !== '*');
+}
+
 const config = {
   env: process.env.NODE_ENV || 'development',
   port: process.env.PORT || 3000,
   jwtSecret: process.env.JWT_SECRET,
+  refreshTokenSecret: process.env.REFRESH_TOKEN_SECRET,
+  allowedOrigins: parseCsv(process.env.ALLOWED_ORIGINS),
+  trustedIps: parseCsv(process.env.TRUSTED_IPS),
   db: {
     user: process.env.DB_USER,
     host: process.env.DB_HOST,

@@ -147,7 +147,9 @@ router.get('/',
         limit = 10
       } = req.query;
 
-      const offset = (page - 1) * limit;
+      const pageNum = Math.max(1, parseInt(page, 10) || 1);
+      const limitNum = Math.min(100, Math.max(1, parseInt(limit, 10) || 10));
+      const offset = (pageNum - 1) * limitNum;
       const params = [];
       let countQuery = `
         SELECT COUNT(*) 
@@ -219,7 +221,7 @@ router.get('/',
       // Sorting
       const validSortColumns = ['created_at', 'effort_time', 'karma_score'];
       const sortColumn = validSortColumns.includes(sort) ? sort : 'created_at';
-      const sortOrder = order.toLowerCase() === 'asc' ? 'ASC' : 'DESC';
+      const sortOrder = String(order).toLowerCase() === 'asc' ? 'ASC' : 'DESC';
       
       if (sortColumn === 'karma_score') {
         query += ` ORDER BY u.karma_score ${sortOrder}, s.created_at DESC`;
@@ -229,7 +231,7 @@ router.get('/',
 
       // Pagination
       query += ` LIMIT $${params.length + 1} OFFSET $${params.length + 2}`;
-      params.push(limit, offset);
+      params.push(limitNum, offset);
 
       // Execute queries
       const [skillsResult, countResult] = await Promise.all([
@@ -238,13 +240,13 @@ router.get('/',
       ]);
 
       const totalItems = parseInt(countResult.rows[0].count);
-      const totalPages = Math.ceil(totalItems / limit);
+      const totalPages = Math.ceil(totalItems / limitNum);
 
       res.json({
         skills: skillsResult.rows,
         pagination: {
-          page: parseInt(page),
-          limit: parseInt(limit),
+          page: pageNum,
+          limit: limitNum,
           totalItems,
           totalPages
         }
